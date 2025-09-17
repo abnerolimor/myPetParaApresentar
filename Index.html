@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MyPet - Simulador</title>
+  <style>
+    :root{
+      --primary:#0b3b52;
+      --accent:#2f9bd8;
+      --card:#eaf6ff;
+      --muted:#7b8b95;
+      --success:#2fa44f;
+      font-family: Inter, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{ margin:0; background:#f6f8fa; color:#123; }
+    header{
+      background:var(--primary); color:white; padding:18px 20px; display:flex; align-items:center; justify-content:space-between;
+      box-shadow:0 4px 12px rgba(10,10,10,0.08);
+    }
+    header h1{ margin:0; font-size:20px; letter-spacing:0.5px;}
+    header .nav { display:flex; gap:10px; align-items:center; }
+    header button{ background:transparent; border:1px solid rgba(255,255,255,0.15); color:white; padding:8px 12px; border-radius:8px; cursor:pointer;}
+    main{ padding:20px; max-width:1100px; margin:20px auto; }
+    .view{ display:none; }
+    .view.active{ display:block; }
+    .card{ background:white; padding:16px; border-radius:10px; box-shadow:0 6px 18px rgba(20,20,30,0.05); margin-bottom:16px; }
+    .row{ display:flex; gap:16px; }
+    .col{ flex:1; }
+    .form-row{ display:flex; gap:8px; margin-bottom:10px; }
+    label{ display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+    input[type=text], input[type=email], input[type=password], select, textarea, input[type=date], input[type=time], input[type=number]{
+      width:100%; padding:10px; border-radius:8px; border:1px solid #dfe6ea; box-sizing:border-box;
+    }
+    button.primary{ background:var(--accent); color:white; border:0; padding:10px 14px; border-radius:8px; cursor:pointer; }
+    .catalog{ display:grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+    .product{ background:var(--card); padding:12px; border-radius:10px; display:flex; flex-direction:column; gap:8px; }
+    .product img{ width:100%; height:130px; object-fit:cover; border-radius:8px; }
+    .muted{ color:var(--muted); font-size:13px; }
+    .small{ font-size:12px; color:var(--muted); }
+    .chip{ display:inline-block; padding:6px 10px; background:white; border-radius:999px; border:1px solid #e1eef8; }
+    .cart-badge{ background:#ff5252; color:white; padding:5px 8px; border-radius:999px; font-weight:600; }
+    .flex{ display:flex; gap:12px; align-items:center; }
+    .center{ text-align:center; }
+    .list{ display:flex; flex-direction:column; gap:10px; }
+    .list-item{ background:white; padding:12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid #f0f4f6; }
+    .danger{ color:#b23; }
+    footer{ text-align:center; color:var(--muted); font-size:13px; padding:20px 0; }
+    .notice{ background:#fff9e6; border:1px solid #ffe8a6; padding:10px; border-radius:8px; color:#6a4b00; }
+    /* small screens tweaks */
+    @media (max-width:720px){
+      .row{ flex-direction:column; }
+      header{ flex-direction:column; gap:10px; align-items:flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MyPet - (Simulador)</h1>
+    <header>
+  <div class="nav">
+    <div id="nav-user" class="muted">Não autenticado</div>
+    <button id="btn-home">Início</button>
+    <button id="btn-pets">Meus Pets</button>
+    <button id="btn-cart">Carrinho <span id="cart-count" class="cart-badge" style="display:none">0</span></button>
+    <button id="btn-create-account">Criar Conta</button> <!-- NOVO BOTÃO -->
+    <button id="btn-logout" style="display:none">Sair</button>
+  </div>
+</header>
+
+  </header>
+
+  <main>
+    <!-- LOGIN -->
+    <section id="view-login" class="view active">
+      <div class="card" style="max-width:520px;margin:0 auto;">
+        <h2>Entrar</h2>
+        <p class="muted">Use um e-mail já cadastrado ou crie uma conta.</p>
+        <div style="margin-top:12px;">
+          <label>E-mail</label>
+          <input id="login-email" type="email" placeholder="seu@exemplo.com" />
+          <label>Senha</label>
+          <input id="login-pass" type="password" placeholder="******" />
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="primary" id="do-login">Entrar</button>
+            <button id="goto-create">Criar conta</button>
+          </div>
+          <p id="login-msg" class="muted small" style="margin-top:8px"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRIAR CONTA -->
+    <section id="view-create" class="view">
+      <div class="card" style="max-width:620px;margin:0 auto;">
+        <h2>Criar Conta</h2>
+        <div>
+          <label>Nome</label><input id="create-name" type="text" placeholder="Seu nome completo">
+          <label>E-mail</label><input id="create-email" type="email" placeholder="seu@exemplo.com">
+          <label>Telefone</label><input id="create-phone" type="text" placeholder="(xx) xxxxx-xxxx">
+          <label>Senha</label><input id="create-pass" type="password" placeholder="min 6 caracteres">
+          <label>Confirmar senha</label><input id="create-pass2" type="password" placeholder="confirme a senha">
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="primary" id="do-create">Criar conta</button>
+            <button id="goto-login-from-create">Cancelar</button>
+          </div>
+          <p id="create-msg" class="muted small" style="margin-top:8px"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOME / CATALOGO -->
+    <section id="view-home" class="view">
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h2>Catálogo</h2>
+              <div class="flex">
+                <select id="filter-type"><option value="all">Todos</option><option value="produto">Produtos</option><option value="servico">Serviços</option></select>
+                <input id="search" type="text" placeholder="Pesquisar produtos ou serviços..." style="padding:8px;border-radius:8px;border:1px solid #e0e8ee;">
+              </div>
+            </div>
+            <div id="catalog" class="catalog" style="margin-top:12px;"></div>
+          </div>
+          <div class="col" style="max-width:360px;">
+            <div class="card">
+              <h3>Resumo</h3>
+              <p class="muted small">Acesse rapidamente o carrinho ou agende serviços.</p>
+              <div style="margin-top:8px;">
+                <button class="primary" id="open-cart">Ver carrinho</button>
+                <button id="open-agenda">Agendar serviço</button>
+                <div style="margin-top:12px;">
+                  <h4>Últimos agendamentos</h4>
+                  <div id="last-agendas" class="list"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:12px;">
+              <h4>Meus Pets</h4>
+              <div id="mini-pets" class="list"></div>
+              <button id="btn-add-pet" style="margin-top:8px">Cadastrar Pet</button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETALHES DO PRODUTO / SERVIÇO -->
+    <section id="view-details" class="view">
+      <div class="card">
+        <button id="back-to-catalog">← Voltar</button>
+        <div id="details-area" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- CARRINHO -->
+    <section id="view-cart" class="view">
+      <div class="card">
+        <h2>Carrinho</h2>
+        <div id="cart-items" class="list"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+          <div class="muted">Total:</div>
+          <div id="cart-total" style="font-weight:700">R$0,00</div>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="primary" id="btn-checkout">Finalizar compra</button>
+          <button id="btn-continue-shop">Continuar comprando</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHECKOUT: endereço + pagamento + revisão -->
+    <section id="view-checkout" class="view">
+      <div class="card">
+        <h2>Checkout</h2>
+        <div class="row">
+          <div class="col">
+            <h4>Endereço</h4>
+            <label>Rua</label><input id="addr-rua" type="text">
+            <label>Número</label><input id="addr-num" type="text">
+            <label>Bairro</label><input id="addr-bairro" type="text">
+            <label>CEP</label><input id="addr-cep" type="text">
+            <label>Complemento</label><input id="addr-comp" type="text">
+            <button id="save-address">Salvar endereço</button>
+            <p id="addr-msg" class="small muted"></p>
+          </div>
+          <div class="col">
+            <h4>Pagamento</h4>
+            <label>Forma</label>
+            <select id="pay-method">
+              <option value="">Selecione</option>
+              <option value="cartao">Cartão de crédito</option>
+              <option value="boleto">Boleto</option>
+              <option value="pix">PIX</option>
+            </select>
+            <div id="card-fields" style="display:none; margin-top:8px;">
+              <label>Nome no cartão</label><input id="card-name" type="text">
+              <label>Número</label><input id="card-number" type="text">
+              <label>Validade</label><input id="card-exp" type="text">
+            </div>
+            <div style="margin-top:12px;">
+              <h4>Revisão</h4>
+              <div id="checkout-review" class="list"></div>
+            </div>
+            <div style="margin-top:12px;">
+              <button class="primary" id="confirm-purchase">Confirmar compra</button>
+            </div>
+            <p id="checkout-msg" class="muted small"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PETS / CADASTRO -->
+    <section id="view-pets" class="view">
+      <div class="card">
+        <h2>Perfil dos Pets</h2>
+        <div id="pets-list" class="list"></div>
+        <div style="margin-top:12px;">
+          <h3>Cadastrar Pet</h3>
+          <label>Nome</label><input id="pet-name" type="text">
+          <label>Idade</label><input id="pet-age" type="text">
+          <label>Raça</label><input id="pet-raca" type="text">
+          <label>Porte</label>
+          <select id="pet-porte"><option>Pequeno</option><option>Médio</option><option>Grande</option></select>
+          <label>Sexo</label>
+          <select id="pet-sexo"><option>Macho</option><option>Fêmea</option></select>
+          <div style="margin-top:8px;"><button class="primary" id="save-pet">Salvar Pet</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Histórico de Vacinas</h3>
+        <div id="vac-history" class="list"></div>
+      </div>
+    </section>
+
+    <!-- AGENDA -->
+    <section id="view-agenda" class="view">
+      <div class="card">
+        <h2>Agendar Serviço</h2>
+        <div>
+          <label>Serviço</label>
+          <select id="service-select"></select>
+          <label>Pet</label>
+          <select id="service-pet"></select>
+          <label>Data</label><input id="service-date" type="date">
+          <label>Hora</label><input id="service-time" type="time">
+          <div style="margin-top:8px;">
+            <button class="primary" id="save-agenda">Agendar</button>
+            <button id="back-home-from-agenda">Cancelar</button>
+          </div>
+          <p id="agenda-msg" class="muted small"></p>
+        </div>
+        <div style="margin-top:12px;">
+          <h4>Agendamentos</h4>
+          <div id="agenda-list" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    Simulador MyPet — baseado no Documento de Requisitos (RFs, telas e fluxo). :contentReference[oaicite:5]{index=5}
+  </footer>
+
+  <script>
+    /******************************
+     * Mock API using localStorage
+     * - Simula Users, Pets, Catalog, Cart, Agendas, Vendas
+     ******************************/
+    const DB = {
+      usersKey: 'mypet_users_v1',
+      sessionKey: 'mypet_session_v1',
+      petsKey: 'mypet_pets_v1',
+      catalogKey: 'mypet_catalog_v1',
+      cartKey: 'mypet_cart_v1',
+      agendasKey: 'mypet_agendas_v1',
+      vendasKey: 'mypet_vendas_v1',
+    };
+
+    // Helpers
+    const $ = (id)=>document.getElementById(id);
+    const formatMoney = (v)=> 'R$' + Number(v).toFixed(2).replace('.',',');
+
+    function save(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+    function load(key){ const v = localStorage.getItem(key); return v?JSON.parse(v):null; }
+
+    // Initialize sample data if empty
+    function ensureData(){
+      if(!load(DB.catalogKey)){
+        const sample = [
+          { id:1, type:'produto', title:'Ração Premium 5kg', desc:'Ração completa', price:129.90, img:'' },
+          { id:2, type:'produto', title:'Cama ortopédica G', desc:'Conforto para idosos', price:199.90, img:'' },
+          { id:3, type:'produto', title:'Shampoo hipoalergênico', desc:'Para peles sensíveis', price:29.90, img:'' },
+          { id:4, type:'servico', title:'Banho e Tosa', desc:'Banho completo + tosa', price:79.90, img:'' },
+          { id:5, type:'servico', title:'Vacinação', desc:'Aplicação de vacinas padrão', price:0.00, img:'' },
+          { id:6, type:'servico', title:'Hospedagem 24h', desc:'Daycare', price:59.90, img:'' },
+        ];
+        save(DB.catalogKey, sample);
+      }
+      if(!load(DB.usersKey)){
+        // default user for quick testing: email test@ex.com pass 123456
+        save(DB.usersKey, [{ id:1, name:'Test User', email:'test@ex.com', phone:'(00)00000-0000', password:'123456' }]);
+      }
+      if(!load(DB.petsKey)) save(DB.petsKey, []);
+      if(!load(DB.cartKey)) save(DB.cartKey, []);
+      if(!load(DB.agendasKey)) save(DB.agendasKey, []);
+      if(!load(DB.vendasKey)) save(DB.vendasKey, []);
+    }
+
+    ensureData();
+
+    // Session management
+    function currentUser(){ return load(DB.sessionKey); }
+    function setSession(user){ save(DB.sessionKey, user); renderHeader(); }
+    function clearSession(){ localStorage.removeItem(DB.sessionKey); renderHeader(); }
+
+    // UI Utilities
+    function showView(id){
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      $(id).classList.add('active');
+    }
+
+    function renderHeader(){
+      const user = currentUser();
+      $('nav-user').textContent = user ? `Olá, ${user.name}` : 'Não autenticado';
+      $('btn-logout').style.display = user ? 'inline-block' : 'none';
+    }
+
+    // Auth flows
+    $('goto-create').onclick = ()=>{ $('create-msg').textContent=''; showView('view-create'); }
+    $('goto-login-from-create').onclick = ()=>{ showView('view-login'); }
+    $('do-create').onclick = ()=>{
+      const name = $('create-name').value.trim();
+      const email = $('create-email').value.trim();
+      const phone = $('create-phone').value.trim();
+      const pass = $('create-pass').value;
+      const pass2 = $('create-pass2').value;
+
+      if(!name.match(/^[A-Za-zÀ-ÿ\s]+$/)){ $('create-msg').textContent='Nome inválido.'; return; }
+      if(!email || !email.includes('@')){ $('create-msg').textContent='E-mail inválido.'; return; }
+      if(pass.length < 6){ $('create-msg').textContent='Senha muito curta.'; return; }
+      if(pass !== pass2){ $('create-msg').textContent='Confirmação de senha não confere.'; return; }
+
+      const users = load(DB.usersKey) || [];
+      if(users.find(u=>u.email===email)){ $('create-msg').textContent='E-mail já cadastrado.'; return; }
+      const id = (users.length?users[users.length-1].id:0)+1;
+      users.push({ id, name, email, phone, password:pass });
+      save(DB.usersKey, users);
+      $('create-msg').textContent = 'Conta criada com sucesso! Faça login.';
+      setTimeout(()=>{ showView('view-login'); }, 800);
+    };
+
+    $('do-login').onclick = ()=>{
+      const email = $('login-email').value.trim();
+      const pass = $('login-pass').value;
+      const users = load(DB.usersKey)||[];
+      const u = users.find(x=>x.email===email && x.password===pass);
+      if(u){ setSession(u); $('login-msg').textContent='Autenticado.'; loadHome(); showView('view-home'); }
+      else $('login-msg').textContent='Usuário ou senha incorretos.';
+    };
+
+    $('btn-logout').onclick = ()=>{ clearSession(); showView('view-login'); }
+
+    // Catalog rendering
+    function renderCatalog(filter = 'all', search=''){
+      const catalog = (load(DB.catalogKey)||[]).filter(i=> filter==='all' ? true : i.type===filter );
+      const q = search.toLowerCase().trim();
+      const filtered = catalog.filter(i => !q || (i.title + ' ' + i.desc).toLowerCase().includes(q));
+      const dom = filtered.map(p=>{
+        return `
+          <div class="product">
+            <div style="height:120px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);">${p.type}</div>
+            <div style="font-weight:700">${p.title}</div>
+            <div class="small">${p.desc}</div>
+            <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-weight:700">${formatMoney(p.price)}</div>
+              <div>
+                <button onclick="viewDetails(${p.id})">Detalhes</button>
+                <button onclick="addToCart(${p.id})">Adicionar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      $('catalog').innerHTML = dom || '<div class="muted">Nenhum item encontrado.</div>';
+    }
+
+    $('filter-type').onchange = ()=> renderCatalog($('filter-type').value, $('search').value);
+    $('search').oninput = ()=> renderCatalog($('filter-type').value, $('search').value);
+
+    // Details
+    function viewDetails(id){
+      const item = (load(DB.catalogKey)||[]).find(x=>x.id===id);
+      if(!item) return;
+      const html = `
+        <div style="display:flex; gap:12px;">
+          <div style="flex:1;">
+            <div style="height:220px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);">${item.type}</div>
+          </div>
+          <div style="flex:2;">
+            <h3>${item.title}</h3>
+            <div class="muted">${item.desc}</div>
+            <div style="margin-top:12px;"><strong>Preço: ${formatMoney(item.price)}</strong></div>
+            <div style="margin-top:12px;">
+              <button class="primary" onclick="addToCart(${item.id})">Adicionar ao carrinho</button>
+              <button onclick="simulateBuy(${item.id})">Comprar agora</button>
+            </div>
+          </div>
+        </div>
+      `;
+      $('details-area').innerHTML = html;
+      showView('view-details');
+    }
+    $('back-to-catalog').onclick = ()=> { showView('view-home'); }
+
+    // Cart functions
+    function addToCart(itemId){
+      const cart = load(DB.cartKey) || [];
+      const catalog = load(DB.catalogKey)||[];
+      const item = catalog.find(i=>i.id===itemId);
+      if(!item) return;
+      const existing = cart.find(c=>c.id===itemId);
+      if(existing) existing.qty++;
+      else cart.push({ id:itemId, title:item.title, price:item.price, qty:1, type:item.type });
+      save(DB.cartKey, cart);
+      updateCartCount();
+      alert('Adicionado ao carrinho.');
+    }
+    function updateCartCount(){
+      const cart = load(DB.cartKey)||[];
+      const totalQty = cart.reduce((s,i)=>s+i.qty,0);
+      const el = $('cart-count');
+      if(totalQty>0){ el.style.display='inline-block'; el.textContent = totalQty; } else el.style.display='none';
+    }
+    updateCartCount();
+
+    // Show cart view
+    $('btn-cart').onclick = ()=> showCart();
+    $('open-cart').onclick = ()=> showCart();
+    function showCart(){
+      renderCartItems();
+      showView('view-cart');
+    }
+    function renderCartItems(){
+      const cart = load(DB.cartKey)||[];
+      if(!cart.length) $('cart-items').innerHTML = '<div class="muted">Carrinho vazio.</div>';
+      else {
+        $('cart-items').innerHTML = cart.map(it => `
+          <div class="list-item">
+            <div>
+              <div style="font-weight:700">${it.title}</div>
+              <div class="small">${it.type}</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <div>${formatMoney(it.price)}</div>
+              <div>
+                <button onclick="changeQty(${it.id}, -1)">-</button>
+                <span style="padding:0 8px;">${it.qty}</span>
+                <button onclick="changeQty(${it.id}, 1)">+</button>
+              </div>
+              <button class="danger" onclick="removeFromCart(${it.id})">Remover</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      const total = (load(DB.cartKey)||[]).reduce((s,i)=>s+(i.price*i.qty),0);
+      $('cart-total').textContent = formatMoney(total);
+      updateCartCount();
+    }
+    function changeQty(id, delta){
+      const cart = load(DB.cartKey)||[];
+      const it = cart.find(i=>i.id===id);
+      if(!it) return;
+      it.qty = Math.max(0, it.qty + delta);
+      const filtered = cart.filter(c=>c.qty>0);
+      save(DB.cartKey, filtered);
+      renderCartItems();
+    }
+    function removeFromCart(id){
+      const cart = load(DB.cartKey)||[];
+      save(DB.cartKey, cart.filter(c=>c.id!==id));
+      renderCartItems();
+    }
+    $('btn-continue-shop').onclick = ()=> { showView('view-home'); }
+
+    // Checkout
+    $('btn-checkout').onclick = ()=> {
+      const cart = load(DB.cartKey)||[];
+      if(!cart.length){ alert('Carrinho vazio.'); return; }
+      // prefill review
+      renderCheckoutReview();
+      showView('view-checkout');
+    }
+    function renderCheckoutReview(){
+      const cart = load(DB.cartKey)||[];
+      $('checkout-review').innerHTML = cart.map(c=>`<div class="list-item"><div>${c.title} x${c.qty}</div><div>${formatMoney(c.price*c.qty)}</div></div>`).join('');
+    }
+    $('pay-method').onchange = ()=>{
+      const v = $('pay-method').value;
+      $('card-fields').style.display = v==='cartao' ? 'block' : 'none';
+    }
+    $('save-address').onclick = ()=>{
+      const adr = {
+        rua:$('addr-rua').value.trim(),
+        num:$('addr-num').value.trim(),
+        bairro:$('addr-bairro').value.trim(),
+        cep:$('addr-cep').value.trim(),
+        comp:$('addr-comp').value.trim(),
+      };
+      if(!adr.rua || !adr.num){ $('addr-msg').textContent='Preencha rua e número.'; return; }
+      // save address to user profile (mock)
+      const user = currentUser();
+      if(!user){ alert('Faça login antes.'); showView('view-login'); return; }
+      const users = load(DB.usersKey) || [];
+      const idx = users.findIndex(u=>u.email===user.email);
+      users[idx].address = adr;
+      save(DB.usersKey, users);
+      setSession(users[idx]);
+      $('addr-msg').textContent = 'Endereço salvo.';
+    };
+    $('confirm-purchase').onclick = ()=>{
+      const pay = $('pay-method').value;
+      if(!pay){ $('checkout-msg').textContent='Selecione forma de pagamento.'; return; }
+      const cart = load(DB.cartKey)||[];
+      const total = cart.reduce((s,i)=>s+(i.price*i.qty),0);
+      // create venda
+      const vendas = load(DB.vendasKey)||[];
+      vendas.push({ id:(vendas.length? vendas[vendas.length-1].id:0)+1, items:cart, total, date: new Date().toISOString(), user:currentUser()?.email });
+      save(DB.vendasKey, vendas);
+      // clear cart
+      save(DB.cartKey, []);
+      updateCartCount();
+      $('checkout-msg').textContent='Compra realizada com sucesso!';
+      setTimeout(()=>{ showView('view-home'); renderCatalog('all',''); },800);
+    };
+
+    // simulate buy (instant checkout single item)
+    function simulateBuy(itemId){
+      const item = (load(DB.catalogKey)||[]).find(i=>i.id===itemId);
+      const vendas = load(DB.vendasKey)||[];
+      vendas.push({ id:(vendas.length? vendas[vendas.length-1].id:0)+1, items:[{...item, qty:1}], total:item.price, date:new Date().toISOString(), user:currentUser()?.email });
+      save(DB.vendasKey, vendas);
+      alert('Compra simulada: ' + item.title);
+    }
+
+    // Pets management
+    $('btn-pets').onclick = ()=> { renderPets(); showView('view-pets'); }
+    $('btn-add-pet').onclick = ()=> { showView('view-pets'); window.scrollTo(0,9999); }
+    $('save-pet').onclick = ()=>{
+      const name = $('pet-name').value.trim();
+      const idade = $('pet-age').value.trim();
+      const raca = $('pet-raca').value.trim();
+      const porte = $('pet-porte').value;
+      const sexo = $('pet-sexo').value;
+      if(!name){ alert('Nome do pet é obrigatório'); return; }
+      const pets = load(DB.petsKey)||[];
+      pets.push({ id:(pets.length?pets[pets.length-1].id:0)+1, name, idade, raca, porte, sexo, vacinas:[] });
+      save(DB.petsKey, pets);
+      renderPets();
+      $('pet-name').value=''; $('pet-age').value=''; $('pet-raca').value='';
+      updateMiniPets();
+    };
+    function renderPets(){
+      const pets = load(DB.petsKey)||[];
+      if(!pets.length) $('pets-list').innerHTML = '<div class="muted">Sem pets cadastrados.</div>';
+      else $('pets-list').innerHTML = pets.map(p=>`
+        <div class="list-item">
+          <div>
+            <div style="font-weight:700">${p.name} <span class="small">(${p.raca})</span></div>
+            <div class="small">Idade: ${p.idade} • Porte: ${p.porte} • ${p.sexo}</div>
+          </div>
+          <div>
+            <button onclick="editPet(${p.id})">Editar</button>
+            <button onclick="addFakeVaccine(${p.id})">Adicionar vacina (simular)</button>
+          </div>
+        </div>
+      `).join('');
+      renderVaccineHistory();
+      updateMiniPets();
+    }
+    function updateMiniPets(){
+      const arr = load(DB.petsKey)||[];
+      $('mini-pets').innerHTML = arr.map(p=>`<div class="chip">${p.name}</div>`).join('') || '<div class="muted">Nenhum</div>';
+    }
+    function editPet(id){
+      const pets = load(DB.petsKey)||[];
+      const p = pets.find(x=>x.id===id);
+      if(!p) return;
+      $('pet-name').value = p.name; $('pet-age').value = p.idade; $('pet-raca').value = p.raca;
+      showView('view-pets'); window.scrollTo(0,9999);
+    }
+    function addFakeVaccine(petId){
+      const pets = load(DB.petsKey)||[];
+      const p = pets.find(x=>x.id===petId);
+      if(!p) return;
+      const vac = { name:'Vacina Simulada', date: new Date().toISOString().slice(0,10) };
+      p.vacinas = p.vacinas || []; p.vacinas.push(vac);
+      save(DB.petsKey, pets);
+      renderVaccineHistory();
+      alert('Vacina adicionada no histórico do pet.');
+    }
+    function renderVaccineHistory(){
+      const pets = load(DB.petsKey)||[];
+      const lines = [];
+      pets.forEach(p=>{
+        if(p.vacinas && p.vacinas.length){
+          p.vacinas.forEach(v=>{
+            lines.push(`<div class="list-item"><div><strong>${p.name}</strong> — ${v.name}</div><div>${v.date}</div></div>`);
+          });
+        }
+      });
+      $('vac-history').innerHTML = lines.join('') || '<div class="muted">Sem histórico de vacinas.</div>';
+    }
+
+    // Agenda (agendamento de serviços)
+    function renderServiceOptions(){
+      const catalog = load(DB.catalogKey)||[];
+      const services = catalog.filter(i=>i.type==='servico');
+      $('service-select').innerHTML = services.map(s=>`<option value="${s.id}">${s.title} - ${formatMoney(s.price)}</option>`).join('');
+      $('service-pet').innerHTML = (load(DB.petsKey)||[]).map(p=>`<option value="${p.id}">${p.name} (${p.raca})</option>`).join('');
+    }
+    $('open-agenda').onclick = ()=> { renderServiceOptions(); showView('view-agenda'); }
+    $('back-home-from-agenda').onclick = ()=> showView('view-home');
+    $('save-agenda').onclick = ()=>{
+      const sid = Number($('service-select').value);
+      const pid = Number($('service-pet').value);
+      const date = $('service-date').value;
+      const time = $('service-time').value;
+      if(!sid || !pid || !date || !time){ $('agenda-msg').textContent='Todos os campos são obrigatórios.'; return; }
+      // validate future date/time
+      const dt = new Date(date + 'T' + time);
+      if(dt <= new Date()){ $('agenda-msg').textContent='Horário inválido (passado).'; return; }
+      // check conflicts
+      const agendas = load(DB.agendasKey)||[];
+      const conflict = agendas.find(a=>a.date===date && a.time===time && a.serviceId===sid);
+      if(conflict){ $('agenda-msg').textContent='Horário indisponível, selecione outro.'; return; }
+      agendas.push({ id:(agendas.length?agendas[agendas.length-1].id:0)+1, serviceId:sid, petId:pid, date, time, user:currentUser()?.email });
+      save(DB.agendasKey, agendas);
+      $('agenda-msg').textContent = 'Agendamento realizado com sucesso!';
+      renderAgendaList();
+      setTimeout(()=>{ $('agenda-msg').textContent=''; },1500);
+    };
+    function renderAgendaList(){
+      const agendas = load(DB.agendasKey)||[];
+      const catalog = load(DB.catalogKey)||[];
+      const pets = load(DB.petsKey)||[];
+      const my = agendas.filter(a=>a.user === currentUser()?.email);
+      $('agenda-list').innerHTML = my.map(a=>{
+        const svc = catalog.find(c=>c.id===a.serviceId);
+        const pet = pets.find(p=>p.id===a.petId);
+        return `<div class="list-item"><div><strong>${svc?.title}</strong> • ${pet?.name}</div><div>${a.date} ${a.time}</div></div>`;
+      }).join('') || '<div class="muted">Nenhum agendamento</div>';
+      // also render last-agendas in home sidebar
+      $('last-agendas').innerHTML = my.slice(0,3).map(a=>{
+        const svc = catalog.find(c=>c.id===a.serviceId);
+        return `<div class="small">${a.date} • ${svc?.title}</div>`;
+      }).join('') || '<div class="small muted">Nenhum</div>';
+    }
+
+    // misc
+    $('btn-home').onclick = ()=> { loadHome(); showView('view-home'); }
+    function loadHome(){
+      renderCatalog('all','');
+      renderAgendaList();
+      renderServiceOptions();
+    }
+    // on load: if session exists, go to home
+    window.addEventListener('load', ()=>{
+      renderHeader();
+      if(currentUser()) { loadHome(); showView('view-home'); }
+      renderCatalog('all','');
+      renderPets();
+      renderVaccineHistory();
+      renderAgendaList();
+      updateCartCount();
+    });
+
+    $('btn-create-account').onclick = () => {
+    $('create-msg').textContent = '';
+    showView('view-create');
+    };
+
+
+    // expose some functions to global for inline onclicks
+    window.viewDetails = viewDetails;
+    window.addToCart = addToCart;
+    window.changeQty = changeQty;
+    window.removeFromCart = removeFromCart;
+    window.simulateBuy = simulateBuy;
+    window.editPet = editPet;
+    window.addFakeVaccine = addFakeVaccine;
+
+    // Quick note: This front-end simula validações e fluxos (RF01, RF02, RF03, RF04, RF07, RF08, RF09).
+    // Veja o Documento de Requisitos para os fluxos principais e alternativas (erros de validação, disponibilidade de horário, requisitos de senha). :contentReference[oaicite:6]{index=6}
+  </script>
+</body>
+</html>
